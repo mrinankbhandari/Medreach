@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MedReach — Full Demo (presentation)</title>
+
+  <!-- Google font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Leaflet for map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-sA+e2H8vQZxRk5n7rj2xTq3gA0c3kzE9v3vY+fFv0Kw=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-o8+7s4epQF8z3g2Z6Jw+vB0xk6kLlK4g9T8ZrN2R1Hc=" crossorigin=""></script>
+
+  <style>
+    :root{
+      --green-600:#15803d; --green-700:#166534; --green-50:#ecfdf5;
+      --yellow-400:#f59e0b; --yellow-50:#fffbeb; --muted:#546169;
+      --card:#ffffff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+      margin:0;background:linear-gradient(180deg,var(--green-50),var(--yellow-50));
+      color:#04202a;padding:18px 12px 120px;
+    }
+    .wrap{max-width:1200px;margin:0 auto}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--green-600),var(--yellow-400));display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:18px;box-shadow:0 8px 28px rgba(21,128,61,0.18)}
+    h1{margin:0;font-size:22px;color:var(--green-700)}
+    .tag{font-size:13px;color:var(--green-700)}
+    nav{display:flex;gap:8px;align-items:center}
+    button.btn{cursor:pointer;border:0;padding:10px 14px;border-radius:10px;font-weight:700}
+    .btn-cta{background:var(--green-600);color:white}
+    .btn-ghost{background:transparent;border:1px solid rgba(21,128,61,0.12);color:var(--green-700)}
+    .pill{background:var(--yellow-400);padding:8px 12px;border-radius:999px;font-weight:800;color:#3b2b06}
+
+    /* layout */
+    .grid {display:grid;grid-template-columns:1fr 380px;gap:18px}
+    @media (max-width:1000px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 12px 30px rgba(2,6,23,0.06)}
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* prescription UI */
+    .pres-actions{display:flex;gap:8px;margin-top:12px}
+    input[type=file]{display:none}
+    .status{padding:10px;border-radius:10px;margin-top:12px;border:1px dashed rgba(16,185,129,0.08);display:flex;gap:12px;align-items:center}
+    .pulse{width:14px;height:14px;border-radius:50%;background:var(--green-600);animation:pulse 1.4s infinite}
+    @keyframes pulse{0%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.85)}100%{opacity:1;transform:scale(1)}}
+    .ai-result{margin-top:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg,#ffffff,#fbfff6)}
+
+    /* products & cart */
+    .products{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+    @media (max-width:880px){.products{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:540px){.products{grid-template-columns:repeat(1,1fr)}}
+    .prod{padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#fefff8);border:1px solid #eef6ed}
+    .prod .name{font-weight:700;color:var(--green-800)}
+    .prod .price{font-weight:800}
+
+    /* specialists/map */
+    #map {height:300px;border-radius:10px;margin-top:12px;border:1px solid #e6f3eb}
+
+    /* modal */
+    .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.4);display:flex;align-items:center;justify-content:center;padding:18px;z-index:80}
+    .modal{background:white;border-radius:12px;padding:14px;width:100%;max-width:760px;box-shadow:0 20px 60px rgba(2,6,23,0.18)}
+
+    /* reminders list */
+    .reminder{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:10px;border:1px solid #f0f6ee;margin-top:8px}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px;padding:12px}
+    .badge{background:#f0fff4;border-radius:8px;padding:6px 8px;color:var(--green-700);font-weight:700}
+
+    input,select,textarea{font-family:inherit;padding:10px;border-radius:8px;border:1px solid #eef6f0}
+    label{font-weight:600;font-size:13px}
+
+    .danger{background:#ffdddd;border:1px solid #ffd7d7;padding:8px;border-radius:8px;color:#8b1a1a}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" id="appLogo" title="Edit alt text later">MR</div>
+        <div>
+          <h1>MedReach</h1>
+          <div class="tag">AI Prescription • Nearby Specialists • Smart Reminders</div>
+        </div>
+      </div>
+
+      <nav>
+        <button class="btn btn-ghost" id="signinBtn">Sign in / Profile</button>
+        <button class="btn btn-ghost" id="viewMapBtn">Show Map</button>
+        <div style="width:14px"></div>
+        <div class="pill" id="cartCount">Cart: 0</div>
+      </nav>
+    </header>
+
+    <!-- MAIN GRID -->
+    <main class="grid">
+      <!-- LEFT column -->
+      <section>
+        <!-- Prescription card -->
+        <div class="card" id="presCard">
+          <h2 style="margin:0;color:var(--green-700)">AI Prescription Reader</h2>
+          <p class="small" style="margin-top:6px">Upload or paste your prescription. The AI (simulated) extracts medicine details (name, dosage, frequency, days, purpose).</p>
+
+          <div class="pres-actions">
+            <label style="flex:1;cursor:pointer">
+              <input id="fileInput" type="file" accept=".txt,image/*,.pdf">
+              <div style="background:var(--green-600);color:white;padding:10px;border-radius:10px;text-align:center">Upload Prescription</div>
+            </label>
+            <button class="btn btn-ghost" id="pasteBtn">Paste Text</button>
+            <button class="btn" id="demoReadBtn" style="border:1px dashed rgba(21,128,61,0.12)">Demo Read</button>
+          </div>
+
+          <div id="status" class="status" style="display:none">
+            <div class="pulse"></div>
+            <div>
+              <div style="font-weight:800;color:var(--green-700)">Analyzing prescription...</div>
+              <div class="small">Model: MedReach OCR (simulated)</div>
+            </div>
+          </div>
+
+          <div id="aiResult" class="ai-result" style="display:none">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div style="font-weight:800;color:var(--green-800)">Extracted Medicines</div>
+              <div class="muted">Presentation demo — not medical advice</div>
+            </div>
+
+            <div id="medsContainer" style="margin-top:10px"></div>
+
+            <details style="margin-top:10px">
+              <summary style="cursor:pointer;font-weight:700;color:var(--green-700)">Full prescription text (preview)</summary>
+              <pre id="presPreview" style="max-height:180px;overflow:auto;background:#fbfff8;padding:10px;border-radius:8px;margin-top:8px"></pre>
+            </details>
+
+            <div style="margin-top:10px;display:flex;gap:10px">
+              <button class="btn btn-cta" id="addSuggested">Add Suggested to Cart</button>
+              <button class="btn btn-ghost" id="openReminder">Set Reminders</button>
+              <button class="btn" id="bookSpec">Find Nearby Specialists</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Products card -->
+        <div class="card" style="margin-top:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:800;color:var(--green-700)">Products & OTC Items</div>
+            <div class="muted">Factory-direct pricing (demo)</div>
+          </div>
+
+          <div class="products" id="productsGrid"></div>
+        </div>
+
+        <!-- Reminders & Auto-order -->
+        <div class="card" style="margin-top:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:800;color:var(--green-700)">Reminders & Auto-refill</div>
+            <div class="muted">Smart alarms; auto-calls if missed (demo)</div>
+          </div>
+
+          <div style="margin-top:10px">
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="remMedName" placeholder="Medicine name (e.g., Paracetamol 500mg)">
+              <input id="remTime" type="time" style="width:110px">
+              <input id="remDays" type="number" placeholder="Days" style="width:80px">
+              <button class="btn btn-cta" id="createRem">Create</button>
+            </div>
+
+            <div id="remindersList" style="margin-top:10px"></div>
+
+            <div style="margin-top:10px" class="small">If a reminder is missed and not marked taken within the grace period, MedReach will auto-call the registered emergency contact (demo alert).</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT column -->
+      <aside>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:800;color:var(--green-700)">Profile</div>
+            <div class="muted">Persisted locally</div>
+          </div>
+
+          <div style="margin-top:10px">
+            <div id="profileView" style="min-height:90px"></div>
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <button class="btn btn-cta" id="editProfile">Edit Profile</button>
+              <button class="btn btn-ghost" id="logoutBtn">Clear Data</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div style="font-weight:800;color:var(--green-700)">Nearby Specialists & Map</div>
+          <div class="small">Use your browser location (or demo coords)</div>
+          <div id="map"></div>
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button class="btn btn-ghost" id="locBtn">Use My Location</button>
+            <button class="btn btn-cta" id="showAllBtn">Show All Specialists</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:800;color:var(--green-700)">Cart & Checkout</div>
+            <div class="muted" id="cartSummaryCount">0 items</div>
+          </div>
+
+          <div id="cartItems" style="margin-top:10px"></div>
+
+          <div style="margin-top:10px">
+            <button class="btn btn-cta" id="checkoutBtn" style="width:100%">Checkout</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <div class="muted">© <span id="cyear"></span> MedReach — Demo only. Not a medical device. Prescription-only medicines require a valid uploaded prescription to be ordered.</div>
+    </footer>
+  </div>
+
+  <!-- PROFILE / SIGNIN MODAL -->
+  <div id="profileModal" class="overlay" style="display:none">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:900;color:var(--green-700)">Profile & Settings</div>
+        <button onclick="closeProfile()" class="btn">Close</button>
+      </div>
+
+      <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <label>Name</label><br>
+          <input id="pfName" placeholder="Your name">
+        </div>
+        <div>
+          <label>Phone</label><br>
+          <input id="pfPhone" placeholder="Mobile number">
+        </div>
+        <div>
+          <label>Emergency contact (phone)</label><br>
+          <input id="pfEmergency" placeholder="Relative's phone">
+        </div>
+        <div>
+          <label>Known conditions (comma-separated)</label><br>
+          <input id="pfConditions" placeholder="e.g., Diabetes,Hypertension">
+        </div>
+
+        <div style="grid-column:1/3">
+          <label>Default address (for orders)</label><br>
+          <textarea id="pfAddress" placeholder="House / Street / City"></textarea>
+        </div>
+
+        <div style="grid-column:1/3;display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn btn-ghost" onclick="saveProfile()">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOOK APPOINTMENT MODAL -->
+  <div id="bookModal" class="overlay" style="display:none">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900;color:var(--green-700)">Book Appointment</div><button onclick="closeBook()" class="btn">Close</button></div>
+      <div id="bookContent" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT MODAL -->
+  <div id="checkoutModal" class="overlay" style="display:none">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900;color:var(--green-700)">Checkout</div><button onclick="closeCheckout()" class="btn">Close</button></div>
+      <div style="margin-top:10px">
+        <label>Shipping address</label><br><textarea id="checkoutAddr" placeholder="Address for delivery"></textarea>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <div style="flex:1">
+            <label>Payment method</label><br>
+            <select id="payMethod">
+              <option>UPI</option>
+              <option>Card</option>
+              <option>Cash on Delivery</option>
+            </select>
+          </div>
+          <div style="width:160px">
+            <label>Delivery time</label><br>
+            <input id="deliveryTime" type="datetime-local">
+          </div>
+        </div>
+        <div id="presReqMsg" style="margin-top:10px"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn btn-ghost" onclick="closeCheckout()">Cancel</button>
+          <button class="btn btn-cta" onclick="placeOrder()">Place Order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Demo data ----------
+    const products = [
+      {id:1, name:'Paracetamol 500mg', price:45, desc:'Fever & pain', prescription:false, imageAlt:'Paracetamol box image'},
+      {id:2, name:'Amoxicillin 250mg', price:120, desc:'Antibiotic', prescription:true, imageAlt:'Amoxicillin pack'},
+      {id:3, name:'Cetirizine 10mg', price:60, desc:'Allergy relief', prescription:false, imageAlt:'Cetirizine tablet pack'},
+      {id:4, name:'ORS Sachet', price:20, desc:'Rehydration', prescription:false, imageAlt:'ORS sachet'},
+      {id:5, name:'Insulin (Demo)', price:450, desc:'Diabetes medication (prescription)', prescription:true, imageAlt:'Insulin vial'}
+    ];
+
+    // sample specialists (coords are demo)
+    const specialists = [
+      { id:1, name:'Dr. Anika Sharma', spec:'General Physician', lat:19.090, lng:72.824, phone:'+91-987650001' },
+      { id:2, name:'Dr. Rajiv Mehta', spec:'ENT Specialist', lat:19.095, lng:72.832, phone:'+91-987650002' },
+      { id:3, name:'Dr. Ravi Kapoor', spec:'Dermatologist', lat:19.088, lng:72.836, phone:'+91-987650003' }
+    ];
+
+    // ---------- State & localStorage ----------
+    let cart = JSON.parse(localStorage.getItem('medreach_cart') || '[]');
+    let profile = JSON.parse(localStorage.getItem('medreach_profile') || 'null');
+    let reminders = JSON.parse(localStorage.getItem('medreach_reminders') || '[]'); // reminders with id,time,name,days
+    let uploadedPrescriptionForOrder = null; // stored file metadata for current checkout
+
+    // ---------- Init UI ----------
+    document.getElementById('cyear').textContent = new Date().getFullYear();
+    renderProducts();
+    renderCart();
+    renderProfile();
+    renderReminders();
+
+    // ---------- Product rendering ----------
+    function renderProducts(){
+      const grid = document.getElementById('productsGrid');
+      grid.innerHTML = '';
+      products.forEach(p=>{
+        const div = document.createElement('div');
+        div.className = 'prod';
+        div.innerHTML = `
+          <div style="height:110px;border-radius:8px;background:linear-gradient(135deg,#f0fff4,#fffaf0);display:flex;align-items:center;justify-content:center">
+            <div style="text-align:center">
+              <div class="name">${p.name}</div>
+              <div class="small" style="margin-top:6px">${p.desc}</div>
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between">
+            <div class="price">₹${p.price}</div>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-cta" onclick='addToCart(${p.id})'>Add</button>
+              <button class="btn btn-ghost" onclick='viewProduct(${p.id})'>View</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function viewProduct(id){
+      const p = products.find(x=>x.id===id);
+      alert(`${p.name}\n${p.desc}\nPrice: ₹${p.price}\n${p.prescription ? 'Prescription required' : 'OTC item' } \nImage alt text: ${p.imageAlt}`);
+    }
+
+    // ---------- Cart ----------
+    function addToCart(productId){
+      const p = products.find(x=>x.id===productId);
+      cart.push({id:Date.now()+Math.random(), pid:p.id, name:p.name, price:p.price, prescription:p.prescription});
+      persistCart();
+      renderCart();
+      alert(`${p.name} added to cart (demo)`);
+    }
+
+    function persistCart(){ localStorage.setItem('medreach_cart', JSON.stringify(cart)); }
+
+    function renderCart(){
+      document.getElementById('cartCount').textContent = `Cart: ${cart.length}`;
+      document.getElementById('cartSummaryCount').textContent = `${cart.length} items`;
+      const el = document.getElementById('cartItems');
+      el.innerHTML = '';
+      let total=0;
+      cart.forEach(it=>{
+        total += it.price;
+        const d = document.createElement('div');
+        d.style.display='flex';
+        d.style.justifyContent='space-between';
+        d.style.alignItems='center';
+        d.style.padding='8px 0';
+        d.innerHTML = `<div><div style="font-weight:700">${it.name}</div><div class="small">${it.prescription ? 'Prescription required' : 'OTC'}</div></div><div style="font-weight:800">₹${it.price}</div>`;
+        el.appendChild(d);
+      });
+      document.getElementById('cartSummaryCount').textContent = `${cart.length} items • ₹${total.toFixed(2)}`;
+      document.getElementById('cartCount').textContent = `Cart: ${cart.length}`;
+    }
+
+    // ---------- PROFILE ----------
+    document.getElementById('signinBtn').addEventListener('click', ()=> openProfile());
+    document.getElementById('editProfile').addEventListener('click', ()=> openProfile());
+    document.getElementById('logoutBtn').addEventListener('click', ()=>{
+      if(confirm('Clear local demo data (profile, reminders, cart)?')) {
+        localStorage.removeItem('medreach_profile'); localStorage.removeItem('medreach_reminders'); localStorage.removeItem('medreach_cart');
+        profile = null; cart=[]; reminders=[];
+        persistCart(); renderProfile(); renderCart(); renderReminders();
+      }
+    });
+
+    function openProfile(){
+      document.getElementById('profileModal').style.display='flex';
+      document.getElementById('pfName').value = profile?.name || '';
+      document.getElementById('pfPhone').value = profile?.phone || '';
+      document.getElementById('pfEmergency').value = profile?.emergency || '';
+      document.getElementById('pfConditions').value = profile?.conditions?.join(',') || '';
+      document.getElementById('pfAddress').value = profile?.address || '';
+    }
+    function closeProfile(){ document.getElementById('profileModal').style.display='none'; }
+
+    function saveProfile(){
+      const name = document.getElementById('pfName').value.trim();
+      const phone = document.getElementById('pfPhone').value.trim();
+      const emergency = document.getElementById('pfEmergency').value.trim();
+      const cond = document.getElementById('pfConditions').value.trim();
+      const addr = document.getElementById('pfAddress').value.trim();
+      profile = { name, phone, emergency, address:addr, conditions: cond ? cond.split(',').map(s=>s.trim()) : [] };
+      localStorage.setItem('medreach_profile', JSON.stringify(profile));
+      alert('Profile saved (local demo)');
+      closeProfile();
+      renderProfile();
+      checkAutoRefillOnProfile();
+    }
+
+    function renderProfile(){
+      const view = document.getElementById('profileView');
+      if(!profile){
+        view.innerHTML = `<div class="muted">No profile configured. Click "Edit Profile" to set your details and emergency contact.</div>`;
+      } else {
+        view.innerHTML = `<div style="font-weight:800">${profile.name || '(no name)'}</div>
+        <div class="small">Phone: ${profile.phone || '-'}</div>
+        <div class="small">Emergency: ${profile.emergency || '-'}</div>
+        <div class="small">Conditions: ${profile.conditions?.join(', ') || 'None'}</div>
+        <div class="small">Address: ${profile.address || '-'}</div>`;
+      }
+    }
+
+    // ---------- REMINDERS ----------
+    document.getElementById('createRem').addEventListener('click', ()=>{
+      const name = document.getElementById('remMedName').value.trim();
+      const time = document.getElementById('remTime').value;
+      const days = Number(document.getElementById('remDays').value) || 1;
+      if(!name || !time){ alert('Please enter med name and time (demo)'); return; }
+      const id = Date.now()+Math.random();
+      reminders.push({ id, name, time, days, createdAt: Date.now() });
+      localStorage.setItem('medreach_reminders', JSON.stringify(reminders));
+      renderReminders();
+      scheduleReminder(reminders.find(r=>r.id===id));
+      alert('Reminder created (demo)');
+    });
+
+    function renderReminders(){
+      const list = document.getElementById('remindersList');
+      list.innerHTML = '';
+      reminders.forEach(r=>{
+        const div = document.createElement('div'); div.className='reminder';
+        div.innerHTML = `<div><div style="font-weight:700">${r.name}</div><div class="small">${r.time} • for ${r.days} day(s)</div></div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-ghost" onclick='markTaken("${r.id}")'>Mark Taken</button>
+            <button class="btn" onclick='cancelReminder("${r.id}")'>Cancel</button>
+          </div>`;
+        list.appendChild(div);
+      });
+    }
+
+    // scheduling: for demo we compute next occurrence in same day or next day; use setTimeout to trigger
+    const reminderTimers = {}; // id -> timeout id
+    function scheduleAllReminders(){ reminders.forEach(scheduleReminder); }
+    function scheduleReminder(r){
+      try { clearTimeout(reminderTimers[r.id]); } catch(e){}
+      const now = new Date();
+      const [hh,mm] = r.time.split(':').map(Number);
+      let next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+      if(next <= now) next.setDate(next.getDate()+1); // next day
+      const delay = next - now;
+      reminderTimers[r.id] = setTimeout(()=> { triggerReminder(r); }, delay);
+    }
+
+    function triggerReminder(r){
+      // Show browser alert / in-app notification simulation
+      const taken = confirm(`Reminder: please take ${r.name} now.\nPress OK to mark as TAKEN.\nPress Cancel to simulate MISSED (will auto-call emergency contact after grace period).`);
+      if(taken){
+        // mark taken -> schedule next occurrence (tomorrow) or reduce days
+        r.days = r.days - 1;
+        if(r.days <= 0) {
+          // remove
+          reminders = reminders.filter(rr=>rr.id!==r.id);
+          localStorage.setItem('medreach_reminders', JSON.stringify(reminders));
+          renderReminders();
+        } else {
+          localStorage.setItem('medreach_reminders', JSON.stringify(reminders));
+          scheduleReminder(r);
+        }
+      } else {
+        // missed: start grace period of e.g., 30 seconds (demo) then auto-call emergency contact
+        alert(`Missed ${r.name}. MedReach will notify emergency contact if not taken within grace period (demo).`);
+        setTimeout(()=>{
+          // if still not marked taken -> call
+          const stillThere = reminders.find(rr=>rr.id===r.id);
+          if(stillThere){
+            // call emergency contact if available
+            if(profile?.emergency){
+              alert(`Auto-calling emergency contact ${profile.emergency} (demo).`);
+            } else {
+              alert('No emergency contact registered. Please set one in Profile (demo).');
+            }
+            // schedule next day occurrence
+            r.days = r.days - 1;
+            if(r.days <= 0){
+              reminders = reminders.filter(rr=>rr.id!==r.id);
+              localStorage.setItem('medreach_reminders', JSON.stringify(reminders));
+              renderReminders();
+            } else {
+              localStorage.setItem('medreach_reminders', JSON.stringify(reminders));
+              scheduleReminder(r);
+            }
+          }
+        }, 30 * 1000); // 30 seconds grace for demo (presentation); in real app use hours
+      }
+    }
+
+    function markTaken(id){
+      reminders = reminders.map(r => r.id==id ? {...r, days: r.days-1} : r );
+      reminders = reminders.filter(r => r.days>0);
+      localStorage.setItem('medreach_reminders', JSON.stringify(reminders));
+      alert('Marked as taken (demo)');
+      renderReminders();
+    }
+    function cancelReminder(id){ reminders = reminders.filter(r=>r.id!==id); localStorage.setItem('medreach_reminders', JSON.stringify(reminders)); renderReminders(); }
+
+    scheduleAllReminders();
+
+    // ---------- AI Prescription Reader (simulated but richer) ----------
+    const fileInput = document.getElementById('fileInput');
+    const statusEl = document.getElementById('status');
+    const aiResultEl = document.getElementById('aiResult');
+    const medsContainer = document.getElementById('medsContainer');
+    const presPreview = document.getElementById('presPreview');
+
+    fileInput.addEventListener('change', (e)=>{
+      const f = e.target.files[0]; if(!f) return;
+      statusEl.style.display='flex'; aiResultEl.style.display='none';
+      // If text file read text, else simulate OCR from filename
+      if(f.type.startsWith('text')){
+        const reader = new FileReader();
+        reader.onload = ()=> { setTimeout(()=> parsePrescription(reader.result.toString()), 900); }
+        reader.readAsText(f);
+        uploadedPrescriptionForOrder = { name: f.name, type: f.type, time: Date.now() };
+      } else {
+        // image/pdf: simulate by using filename and demo text
+        setTimeout(()=> parsePrescription(`${f.name}\nParacetamol 500mg — 1 tab twice daily for 5 days — For fever`), 1200);
+        uploadedPrescriptionForOrder = { name: f.name, type: f.type, time: Date.now() };
+      }
+    });
+
+    document.getElementById('pasteBtn').addEventListener('click', ()=>{
+      const t = prompt('Paste prescription text (demo):', 'Paracetamol 500mg - 1 tablet twice daily - for fever - 5 days\nAmoxicillin 250mg - 1 tablet thrice daily - 7 days');
+      if(t) { statusEl.style.display='flex'; aiResultEl.style.display='none'; setTimeout(()=> parsePrescription(t), 700); }
+    });
+
+    document.getElementById('demoReadBtn').addEventListener('click', ()=> {
+      statusEl.style.display='flex'; aiResultEl.style.display='none';
+      const sample = `Paracetamol 500mg - Take 1 tablet twice daily - for Fever/Headache - 5 days
+Amoxicillin 250mg - Take 1 capsule thrice daily - for Suspected infection - 7 days
+Cetirizine 10mg - Take 1 tablet once daily - for Allergy - 3 days`;
+      setTimeout(()=> parsePrescription(sample), 900);
+    });
+
+    // parsing heuristic: split lines, attempt to extract med name, dosage, frequency, days, purpose
+    function parsePrescription(text){
+      statusEl.style.display='none'; aiResultEl.style.display='block';
+      presPreview.textContent = text;
+      medsContainer.innerHTML = '';
+      const lines = text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      const meds = [];
+      lines.forEach(line=>{
+        // common patterns: "Name 500mg - Take 1 tablet twice daily - for fever - 5 days"
+        const parts = line.split(/[-–—:]/).map(p=>p.trim()).filter(Boolean);
+        let name = parts[0] || '', dosage='', freq='', days='', purpose='';
+        // try extract dosage directly from name part
+        const ds = name.match(/\b(\d{1,4}\s?(mg|MG|ml|ML|g|G|IU|units))\b/);
+        if(ds){ dosage = ds[0]; name = name.replace(ds[0],'').trim(); }
+        // scan parts for freq, days, purpose
+        parts.slice(1).forEach(p=>{
+          if(/\b(day|days|for|d)\b/i.test(p) && /\d/.test(p)) days = (p.match(/\d+/)||[])[0];
+          if(/\b(twice|once|thrice|daily|per day|every)\b/i.test(p)) freq = p;
+          if(/\b(for|for:|purpose|due to|because)\b/i.test(p) || /fever|infection|pain|allergy|headache|cold|sore/i.test(p)) purpose = purpose ? purpose + '; ' + p : p;
+          if(/\b(mg|ml|tablet|capsule|tab|caps)\b/i.test(p) && !dosage) {
+            const dos = p.match(/\d+\s?(mg|MG|ml|ML|g|G|IU|tablet|tab|caps)/i);
+            if(dos) dosage = dos[0];
+          }
+        });
+        // fallback heuristics
+        if(!purpose){
+          // guess purpose from med name
+          const n = name.toLowerCase();
+          if(n.includes('para')||n.includes('acet')) purpose='Fever / Pain';
+          else if(n.includes('amoxi')||n.includes('cillin')) purpose='Infection';
+          else if(n.includes('cetiri')) purpose='Allergy';
+          else purpose='General';
+        }
+        // convert freq to friendly
+        const freqFriendly = freq || guessFrequencyFromText(line);
+        meds.push({ name: name || 'Unknown med', dosage: dosage||'as directed', frequency: freqFriendly || 'as directed', days: days||'as directed', purpose: purpose||'Not specified', imageAlt:`${name || 'medicine'} image (edit later)` });
+      });
+
+      // display meds
+      meds.forEach((m, idx)=>{
+        const wrap = document.createElement('div');
+        wrap.style.borderTop = idx===0 ? 'none' : '1px dashed #eef6ef';
+        wrap.style.paddingTop = idx===0 ? '0' : '8px';
+        wrap.innerHTML = `
+          <div style="display:flex;gap:8px;align-items:center">
+            <div style="width:70px;height:70px;border-radius:8px;background:linear-gradient(135deg,#f0fff4,#fffaf0);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--green-700)">${m.name.split(' ')[0].slice(0,2).toUpperCase()}</div>
+            <div style="flex:1">
+              <div style="font-weight:800">${m.name} <span style="font-weight:700;color:var(--muted)">• ${m.dosage}</span></div>
+              <div class="small">Purpose: ${m.purpose}</div>
+              <div class="small">Frequency: ${m.frequency} • Course: ${m.days} day(s)</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <button class="btn btn-cta" onclick='addParsedToCart(${JSON.stringify(m).replace(/'/g,"\\'")})'>Add</button>
+              <button class="btn btn-ghost" onclick='setReminderFromParsed(${JSON.stringify(m).replace(/'/g,"\\'")})'>Remind</button>
+            </div>
+          </div>
+        `;
+        medsContainer.appendChild(wrap);
+      });
+
+      // store last parsed for adding to cart
+      window.lastParsedMeds = meds;
+    }
+
+    function addParsedToCart(m){
+      // find product if exists else create a new OTC entry (but preserve prescription flag if in name)
+      const found = products.find(p => p.name.toLowerCase().includes(m.name.toLowerCase()));
+      if(found){
+        cart.push({ id:Date.now()+Math.random(), pid:found.id, name:found.name, price:found.price, prescription:found.prescription });
+      } else {
+        // create simulated product (OTC by default)
+        cart.push({ id:Date.now()+Math.random(), pid:999, name:m.name + ' (parsed)', price: Math.floor(Math.random()*150)+30, prescription:false });
+      }
+      persistCart(); renderCart();
+      alert(`${m.name} added to cart (demo)`);
+    }
+
+    function setReminderFromParsed(m){
+      // open create reminder fields prefilled
+      document.getElementById('remMedName').value = m.name + ' ' + m.dosage;
+      // set time to next minute for demo convenience
+      const now = new Date(); now.setMinutes(now.getMinutes()+1);
+      document.getElementById('remTime').value = now.toTimeString().slice(0,5);
+      document.getElementById('remDays').value = Math.max(1, Number(m.days) || 3);
+      window.scrollTo({top:document.getElementById('remMedName').offsetTop - 50, behavior:'smooth'});
+      alert('Reminder fields prefilled. Click Create (demo) — for presentation set a short time to test auto-call behavior.');
+    }
+
+    function guessFrequencyFromText(text){
+      if(/twice|2 times|2x|bd/i.test(text)) return 'Twice a day';
+      if(/thrice|3 times|3x/i.test(text)) return 'Thrice a day';
+      if(/once|1 time|1x/i.test(text)) return 'Once a day';
+      return 'As directed';
+    }
+
+    // addSuggested button
+    document.getElementById('addSuggested').addEventListener('click', ()=>{
+      if(!window.lastParsedMeds || !window.lastParsedMeds.length){ alert('No parsed meds yet (demo).'); return; }
+      window.lastParsedMeds.forEach(m=> addParsedToCart(m));
+    });
+
+    // ---------- MAP & specialists ----------
+    let map, userMarker;
+    function initMap(){
+      map = L.map('map', { zoomControl:true }).setView([19.091, 72.825], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap contributors'}).addTo(map);
+      specialists.forEach(s => {
+        const marker = L.marker([s.lat,s.lng]).addTo(map);
+        marker.bindPopup(`<b>${s.name}</b><br>${s.spec}<br><button onclick="bookSpecialist(${s.id})">Book Appointment</button>`);
+      });
+    }
+    initMap();
+
+    window.bookSpecialist = function(id){
+      const s = specialists.find(x=>x.id===id);
+      document.getElementById('bookContent').innerHTML = `
+        <div style="font-weight:800">${s.name} • ${s.spec}</div>
+        <div class="small" style="margin-top:6px">Phone: ${s.phone}</div>
+        <div style="margin-top:10px">
+          <label>Choose date & time</label><br><input id="bookDT" type="datetime-local">
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn btn-ghost" onclick="closeBook()">Cancel</button>
+          <button class="btn btn-cta" onclick="confirmBooking(${s.id})">Confirm (Demo)</button>
+        </div>
+      `;
+      document.getElementById('bookModal').style.display='flex';
+    }
+
+    function confirmBooking(id){
+      const dt = document.getElementById('bookDT').value || '(ASAP)';
+      const s = specialists.find(x=>x.id===id);
+      alert(`Appointment requested with ${s.name} on ${dt} (demo). Contact: ${s.phone}`);
+      closeBook();
+    }
+
+    function closeBook(){ document.getElementById('bookModal').style.display='none'; }
+
+    document.getElementById('locBtn').addEventListener('click', ()=>{
+      if(navigator.geolocation){
+        navigator.geolocation.getCurrentPosition((pos)=>{
+          const lat = pos.coords.latitude, lng = pos.coords.longitude;
+          map.setView([lat,lng],14);
+          if(userMarker) map.removeLayer(userMarker);
+          userMarker = L.marker([lat,lng],{title:'You'}).addTo(map).bindPopup('You (detected)');
+        }, ()=> alert('Unable to get location — please allow in browser (demo).'));
+      } else alert('Geolocation not supported (demo).');
+    });
+
+    document.getElementById('showAllBtn').addEventListener('click', ()=>{
+      map.setView([19.091, 72.825], 14);
+    });
+
+    document.getElementById('viewMapBtn').addEventListener('click', ()=> {
+      map.invalidateSize();
+      window.scrollTo({top: document.getElementById('map').offsetTop - 60, behavior:'smooth'});
+    });
+
+    // ---------- Book specialists button (from AI) ----------
+    document.getElementById('bookSpec').addEventListener('click', ()=> {
+      window.scrollTo({top: document.getElementById('map').offsetTop - 60, behavior:'smooth'});
+      alert('Map shows nearby specialists — click a marker to Book (demo).');
+    });
+
+    // ---------- CHECKOUT flow with prescription enforcement ----------
+    document.getElementById('checkoutBtn').addEventListener('click', ()=> {
+      if(cart.length===0){ alert('Cart is empty (demo)'); return; }
+      // check if any cart item requires prescription and if uploadedPrescriptionForOrder present
+      const needRx = cart.some(c=>c.prescription);
+      document.getElementById('presReqMsg').innerHTML = '';
+      if(needRx && !uploadedPrescriptionForOrder){
+        document.getElementById('presReqMsg').innerHTML = `<div class="danger">Your cart contains prescription-only medicines. Please upload a valid prescription using the "Upload Prescription" action before placing order.</div>`;
+      }
+      document.getElementById('checkoutAddr').value = profile?.address || '';
+      document.getElementById('checkoutModal').style.display='flex';
+    });
+
+    function closeCheckout(){ document.getElementById('checkoutModal').style.display='none'; }
+
+    function placeOrder(){
+      // simulate order placement; enforce Rx
+      const needRx = cart.some(c=>c.prescription);
+      if(needRx && !uploadedPrescriptionForOrder){
+        alert('Cannot place order: prescription required for some items. Upload prescription first (demo).');
+        return;
+      }
+      const addr = document.getElementById('checkoutAddr').value.trim();
+      const pay = document.getElementById('payMethod').value;
+      if(!addr){ alert('Please enter delivery address (demo)'); return; }
+      // simulate cheapest-price promise
+      alert(`Order placed (demo).\nItems: ${cart.length}\nDelivery: ${addr}\nPayment: ${pay}\nWe show factory-direct pricing (demo).`);
+      // clear cart after order
+      cart = []; persistCart(); renderCart(); closeCheckout();
+      uploadedPrescriptionForOrder = null;
+    }
+
+    // ---------- Auto-refill for chronic conditions (demo) ----------
+    function checkAutoRefillOnProfile(){
+      if(!profile) return;
+      // if user has Diabetes -> auto-add insulin or diabetes meds every X seconds (demo)
+      const conds = profile.conditions || [];
+      if(conds.map(c=>c.toLowerCase()).includes('diabetes')){
+        // schedule demo auto-refill every 60 seconds (presentation); real app would be days/weeks
+        if(window.autoRefillInterval) clearInterval(window.autoRefillInterval);
+        window.autoRefillInterval = setInterval(()=>{
+          // add a matched product if exists
+          const med = products.find(p=>p.name.toLowerCase().includes('insulin') || p.name.toLowerCase().includes('diabet'));
+          if(med){
+            cart.push({ id: Date.now()+Math.random(), pid:med.id, name:med.name, price:med.price, prescription:med.prescription });
+            persistCart(); renderCart();
+            console.log('Auto-refill added (demo) for', med.name);
+          }
+        }, 60 * 1000); // every 60 seconds for demo
+      }
+    }
+    checkAutoRefillOnProfile();
+
+    // ---------- Utilities ----------
+    function openProfileFromBtn(){ openProfile(); }
+    window.openProfile = openProfile;
+    window.closeProfile = closeProfile;
+
+    // expose addParsedToCart for inline onclicks
+    window.addParsedToCart = addParsedToCart;
+    window.setReminderFromParsed = setReminderFromParsed;
+
+    // schedule reminders when page loads (for persisted reminders)
+    scheduleAllReminders();
+
+    // ---------- Helpers ----------
+    function persistCart(){ localStorage.setItem('medreach_cart', JSON.stringify(cart)); }
+
+    // ensure UI renders if profile exists
+    renderCart(); renderProfile();
+
+    // Encourage user to upload prescription before checkout if cart has Rx items
+    // Keep demo friendly messages
+    console.log('MedReach demo loaded. All backend actions are simulated for presentation.');
+  </script>
+</body>
+</html>
